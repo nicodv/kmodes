@@ -182,6 +182,8 @@ class KPrototypes(kmodes.KModes):
             sample_weight,
         )
 
+        self.categorical_ = ((categorical,) if isinstance(categorical, int)
+                             else tuple(categorical))
         return self
 
     def predict(self, X, categorical=None, **kwargs):
@@ -192,6 +194,7 @@ class KPrototypes(kmodes.KModes):
         X : array-like, shape = [n_samples, n_features]
             New data to predict.
         categorical : Indices of columns that contain categorical data
+            If None, use the indices supplied to fit.
 
         Returns
         -------
@@ -199,6 +202,14 @@ class KPrototypes(kmodes.KModes):
             Index of the cluster each sample belongs to.
         """
         assert hasattr(self, '_enc_cluster_centroids'), "Model not yet fitted."
+
+        if categorical is None:
+            if not hasattr(self, 'categorical_'):
+                raise ValueError(
+                    "Pass categorical explicitly when predicting with a model "
+                    "fitted without stored categorical indices."
+                )
+            categorical = self.categorical_
 
         if categorical is not None:
             assert isinstance(categorical, (int, list, tuple)), f"The 'categorical' \
