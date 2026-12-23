@@ -134,8 +134,8 @@ class KModes(BaseEstimator, ClusterMixin):
         X = pandas_to_numpy(X)
 
         random_state = check_random_state(self.random_state)
-        _validate_sample_weight(sample_weight, n_samples=X.shape[0],
-                                n_clusters=self.n_clusters)
+        sample_weight = _validate_sample_weight(
+            sample_weight, n_samples=X.shape[0], n_clusters=self.n_clusters)
 
         self._enc_cluster_centroids, self._enc_map, self.labels_, self.cost_, \
         self.n_iter_, self.epoch_costs_ = k_modes(
@@ -417,6 +417,8 @@ def _move_point_cat(point, ipoint, to_clust, from_clust, cl_attr_freq,
 
 def _validate_sample_weight(sample_weight, n_samples, n_clusters):
     if sample_weight is not None:
+        # Plain Python numbers are indexed by position and cannot overflow.
+        sample_weight = np.asarray(sample_weight).tolist()
         if len(sample_weight) != n_samples:
             raise ValueError("sample_weight should be of equal size as samples.")
         if any(
@@ -429,3 +431,4 @@ def _validate_sample_weight(sample_weight, n_samples, n_clusters):
         if sum([x > 0 for x in sample_weight]) < n_clusters:
             raise ValueError("Number of non-zero sample_weight elements should be "
                              "larger than the number of clusters.")
+    return sample_weight
