@@ -431,11 +431,10 @@ def _k_prototypes_single(Xnum, Xcat, nnumattrs, ncatattrs, n_clusters, n_points,
     if verbose:
         print("Starting iterations...")
     itr = 0
-    labels = None
     converged = False
 
-    _, cost = labels_cost(Xnum, Xcat, centroids,
-                          num_dissim, cat_dissim, gamma, membship, sample_weight)
+    labels, cost = labels_cost(Xnum, Xcat, centroids,
+                               num_dissim, cat_dissim, gamma, membship, sample_weight)
 
     epoch_costs = [cost]
     while itr < max_iter and not converged:

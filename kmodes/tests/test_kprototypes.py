@@ -252,9 +252,10 @@ class TestKProtoTypes(unittest.TestCase):
         ])
         kproto_cao = kprototypes.KPrototypes(n_clusters=6, init='Cao',
                                              verbose=2, random_state=42)
-        kproto_cao.fit_predict(data, categorical=[1])
+        result = kproto_cao.fit_predict(data, categorical=[1])
         # Check if there are only 2 clusters.
         self.assertEqual(kproto_cao.cluster_centroids_.shape[1], 2)
+        np.testing.assert_array_equal(kproto_cao.labels_, result)
 
     def test_kprotoypes_impossible_init(self):
         data = np.array([
