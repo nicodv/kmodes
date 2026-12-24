@@ -387,6 +387,7 @@ class TestKModes(unittest.TestCase):
         result = kmodes_cao.fit_predict(data, categorical=[1])
         expected = np.array([0, 0, 0, 1, 1, 1])
         assert_cluster_splits_equal(result, expected)
+        np.testing.assert_array_equal(kmodes_cao.labels_, result)
         np.testing.assert_array_equal(kmodes_cao.cluster_centroids_,
                                       np.array([[0, 2],
                                                 [0, 1]]))

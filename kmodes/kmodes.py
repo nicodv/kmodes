@@ -319,10 +319,9 @@ def _k_modes_single(X, n_clusters, n_points, n_attrs, max_iter, dissim, init, in
     if verbose:
         print("Starting iterations...")
     itr = 0
-    labels = None
     converged = False
 
-    _, cost = labels_cost(X, centroids, dissim, membship, sample_weight)
+    labels, cost = labels_cost(X, centroids, dissim, membship, sample_weight)
 
     epoch_costs = [cost]
     while itr < max_iter and not converged:
