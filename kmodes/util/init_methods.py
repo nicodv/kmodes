@@ -23,7 +23,8 @@ def init_huang(X, n_clusters, dissim, random_state):
     # The previously chosen centroids could result in empty clusters,
     # so set centroid to closest point in X.
     for ik in range(n_clusters):
-        ndx = np.argsort(dissim(X, centroids[ik]))
+        # Break distance ties in input order, consistently across NumPy versions.
+        ndx = np.argsort(dissim(X, centroids[ik]), kind="mergesort")
         # We want the centroid to be unique, if possible.
         while np.all(X[ndx[0]] == centroids, axis=1).any() and ndx.shape[0] > 1:
             ndx = np.delete(ndx, 0)
