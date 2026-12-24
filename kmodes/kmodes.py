@@ -374,6 +374,7 @@ def _k_modes_iter(X, centroids, cl_attr_freq, membship, dissim, random_state,
             from_clust = membship.sum(axis=1).argmax()
             choices = [ii for ii, ch in enumerate(membship[from_clust, :]) if ch]
             rindx = random_state.choice(choices)
+            weight = sample_weight[rindx] if sample_weight is not None else 1
 
             cl_attr_freq, membship, centroids = _move_point_cat(
                 X[rindx], rindx, old_clust, from_clust, cl_attr_freq, membship,

@@ -569,6 +569,16 @@ class TestKModes(unittest.TestCase):
             for tuple_expected, tuple_factual in tuple_pairs:
                 self.assertAlmostEqual(tuple_expected, tuple_factual)
 
+    def test_kmodes_sample_weight_empty_cluster(self):
+        """A point that fills an empty cluster is moved with its own weight."""
+        data = np.array([[0, 0], [2, 0], [2, 0], [1, 0], [0, 1]])
+        init = np.array([[1, 1], [0, 2]])
+        kmodes = KModes(n_clusters=2, init=init, n_init=1, random_state=0)
+        kmodes.fit(data, sample_weight=[4, 2, 3, 2, 5])
+        np.testing.assert_array_equal(kmodes.labels_, [0, 0, 0, 0, 1])
+        # In the first cluster, 2 has a total weight of 5 and 0 a weight of 4.
+        np.testing.assert_array_equal(kmodes.cluster_centroids_, [[2, 0], [0, 1]])
+
     def test_kmodes_fit_predict(self):
         """Test whether fit_predict interface works the same as fit and predict."""
         kmodes = KModes(n_clusters=4, init='Cao', random_state=42)
