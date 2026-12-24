@@ -442,7 +442,7 @@ class TestKModes(unittest.TestCase):
         kmodes_huang = KModes(n_clusters=4, n_init=2, init='Huang', verbose=2,
                               cat_dissim=jaccard_dissim_binary, random_state=42)
         # binary encoded variables are required
-        bin_variables = SOYBEAN.astype(bool).astype(int)
+        bin_variables = (SOYBEAN.astype(int) != 0).astype(int)
         result = kmodes_huang.fit_predict(bin_variables)
         expected = np.array([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                              0, 3, 1, 1, 3, 3, 1, 1, 1, 1, 3, 1, 1, 3, 1, 3, 3, 1, 3,
@@ -454,7 +454,7 @@ class TestKModes(unittest.TestCase):
         kmodes_cao = KModes(n_clusters=4, n_init=2, init='Cao', verbose=2,
                             cat_dissim=jaccard_dissim_binary, random_state=42)
         # binary encoded variables are required
-        bin_variables = SOYBEAN.astype(bool).astype(int)
+        bin_variables = (SOYBEAN.astype(int) != 0).astype(int)
         result = kmodes_cao.fit_predict(bin_variables)
         expected = np.array([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1,
                              1, 3, 3, 3, 3, 3, 0, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -467,10 +467,10 @@ class TestKModes(unittest.TestCase):
         kmodes_huang = KModes(n_clusters=4, n_init=2, init='Huang', verbose=2,
                               cat_dissim=jaccard_dissim_binary, random_state=42)
         # binary encoded variables are required
-        bin_variables = SOYBEAN.astype(bool).astype(int)
+        bin_variables = (SOYBEAN.astype(int) != 0).astype(int)
         kmodes_huang = kmodes_huang.fit(bin_variables)
         # binary encoded variables required for prediction as well
-        bin_variables_pred = SOYBEAN2.astype(bool).astype(int)
+        bin_variables_pred = (SOYBEAN2.astype(int) != 0).astype(int)
         result = kmodes_huang.fit_predict(bin_variables_pred)
         expected = np.array([0, 1, 2, 3])
         assert_cluster_splits_equal(result, expected)
