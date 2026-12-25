@@ -175,6 +175,19 @@ class TestKProtoTypes(unittest.TestCase):
         assert_cluster_splits_equal(result, expected)
         self.assertTrue(result.dtype == np.dtype(np.uint16))
 
+    def test_kprototypes_init_unchanged(self):
+        # Fitting must not overwrite the centroids that the user passed in,
+        # or fitting again starts from different centroids.
+        init_vals = [np.array([[0.], [1.], [2.]]),
+                     np.array([[0], [1], [0]], dtype=np.uint16)]
+        init_copy = [cur_init.copy() for cur_init in init_vals]
+        data = np.array([[0.5, 0], [1.5, 1], [1.4, 1], [3.5, 0], [2.5, 0]])
+        kproto = kprototypes.KPrototypes(n_clusters=3, init=init_vals, n_init=1,
+                                         gamma=1.)
+        kproto.fit(data, categorical=1)
+        np.testing.assert_array_equal(init_vals[0], init_copy[0])
+        np.testing.assert_array_equal(init_vals[1], init_copy[1])
+
     def test_kprotoypes_missings(self):
         init_vals = [
             np.array([[356.975],

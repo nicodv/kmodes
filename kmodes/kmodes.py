@@ -287,7 +287,7 @@ def _k_modes_single(X, n_clusters, n_points, n_attrs, max_iter, dissim, init, in
         assert init.shape[1] == n_attrs, \
             f"Wrong number of attributes in init ({init.shape[1]}, " \
             f"should be {n_attrs})."
-        centroids = np.asarray(init, dtype=np.uint16)
+        centroids = np.array(init, dtype=np.uint16)
     else:
         raise NotImplementedError
 
