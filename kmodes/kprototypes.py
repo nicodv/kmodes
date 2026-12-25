@@ -364,8 +364,8 @@ def _k_prototypes_single(Xnum, Xcat, nnumattrs, ncatattrs, n_clusters, n_points,
             assert init[1].shape[1] == ncatattrs, \
                 "Wrong number of categorical attributes in init " \
                 f"({init[1].shape[1]}, should be {ncatattrs})."
-            centroids = [np.asarray(init[0], dtype=np.float64),
-                         np.asarray(init[1], dtype=np.uint16)]
+            centroids = [np.array(init[0], dtype=np.float64),
+                         np.array(init[1], dtype=np.uint16)]
         else:
             raise NotImplementedError("Initialization method not supported.")
 

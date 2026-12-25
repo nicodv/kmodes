@@ -329,6 +329,12 @@ class TestKModes(unittest.TestCase):
         with self.assertRaises(AssertionError):
             kmodes_init.fit(SOYBEAN)
 
+    def test_kmodes_init_unchanged(self):
+        init_vals = np.array(SOYBEAN[[0, 10, 20, 30]], dtype=np.uint16)
+        init_copy = init_vals.copy()
+        KModes(n_clusters=4, init=init_vals).fit(SOYBEAN)
+        np.testing.assert_array_equal(init_vals, init_copy)
+
     def test_kmodes_empty_init_cluster_soybean(self):
         # Check if the clustering does not crash in case of an empty cluster.
         init_vals = np.array(
