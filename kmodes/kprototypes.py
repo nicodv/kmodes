@@ -487,14 +487,12 @@ def _k_prototypes_iter(Xnum, Xcat, centroids, cl_attr_sum, cl_memb_sum, cl_attr_
             cl_attr_freq, membship, centroids[1], weight
         )
 
-        # Update old and new centroids for numerical attributes using
-        # the means and sums of all values
-        for iattr in range(len(Xnum[ipoint])):
-            for curc in (clust, old_clust):
-                if cl_memb_sum[curc]:
-                    centroids[0][curc, iattr] = cl_attr_sum[curc, iattr] / cl_memb_sum[curc]
-                else:
-                    centroids[0][curc, iattr] = 0.
+        changed_clusts = [clust, old_clust]
+
+        if not membship[old_clust, :].any():
+            # Rounding of the weights can leave a small remainder in the sums.
+            cl_attr_sum[old_clust] = 0.
+            cl_memb_sum[old_clust] = 0.
 
         # In case of an empty cluster, reinitialize with a random point
         # from largest cluster.
@@ -502,6 +500,7 @@ def _k_prototypes_iter(Xnum, Xcat, centroids, cl_attr_sum, cl_memb_sum, cl_attr_
             from_clust = membship.sum(axis=1).argmax()
             choices = [ii for ii, ch in enumerate(membship[from_clust, :]) if ch]
             rindx = random_state.choice(choices)
+            weight = sample_weight[rindx] if sample_weight is not None else 1
 
             cl_attr_sum, cl_memb_sum = _move_point_num(
                 Xnum[rindx], old_clust, from_clust, cl_attr_sum, cl_memb_sum,
@@ -511,6 +510,16 @@ def _k_prototypes_iter(Xnum, Xcat, centroids, cl_attr_sum, cl_memb_sum, cl_attr_
                 Xcat[rindx], rindx, old_clust, from_clust,
                 cl_attr_freq, membship, centroids[1], weight
             )
+            changed_clusts.append(from_clust)
+
+        # Update the changed centroids for numerical attributes using
+        # the means and sums of all values
+        for iattr in range(len(Xnum[ipoint])):
+            for curc in changed_clusts:
+                if cl_memb_sum[curc]:
+                    centroids[0][curc, iattr] = cl_attr_sum[curc, iattr] / cl_memb_sum[curc]
+                else:
+                    centroids[0][curc, iattr] = 0.
 
     return centroids, cl_attr_sum, cl_memb_sum, cl_attr_freq, membship, moves
 
@@ -522,8 +531,8 @@ def _move_point_num(point, to_clust, from_clust, cl_attr_sum, cl_memb_sum, sampl
         cl_attr_sum[to_clust][iattr] += curattr * sample_weight
         cl_attr_sum[from_clust][iattr] -= curattr * sample_weight
     # Update sums of memberships in cluster
-    cl_memb_sum[to_clust] += 1
-    cl_memb_sum[from_clust] -= 1
+    cl_memb_sum[to_clust] += sample_weight
+    cl_memb_sum[from_clust] -= sample_weight
     return cl_attr_sum, cl_memb_sum
 
 

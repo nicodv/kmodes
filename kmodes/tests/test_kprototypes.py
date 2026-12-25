@@ -423,6 +423,33 @@ class TestKProtoTypes(unittest.TestCase):
         data2 = kproto.fit_predict(STOCKS, categorical=[1, 2], sample_weight=sample_weight)
         assert_cluster_splits_equal(data1, data2)
 
+    def test_k_prototypes_sample_weight_numerical_centroids(self):
+        """Numerical centroids are the weighted means of the points in a cluster."""
+        data = np.array([
+            [0, 'a'], [1, 'a'], [2, 'a'], [10, 'b'], [11, 'b'], [12, 'b']
+        ], dtype=object)
+        # Both centroids start on the left, so that points have to move.
+        init = [np.array([[0.], [1.]]), np.array([[0], [0]])]
+        kproto = kprototypes.KPrototypes(n_clusters=2, init=init, n_init=1, random_state=42)
+        kproto.fit(data, categorical=[1], sample_weight=[1, 1, 8, 1, 1, 8])
+        np.testing.assert_array_equal(kproto.labels_, [0, 0, 0, 1, 1, 1])
+        np.testing.assert_allclose(
+            kproto.cluster_centroids_[:, 0].astype(float), [1.7, 11.7]
+        )
+
+    def test_k_prototypes_empty_cluster_numerical_centroid(self):
+        """A cluster that runs empty gets the numerical values of its new point."""
+        data = np.array([
+            [5., 0], [9., 1], [4., 2], [2., 2], [8., 2], [7., 1], [2., 2]
+        ])
+        init = [np.array([[8.], [9.], [6.]]), np.array([[1], [0], [0]])]
+        kproto = kprototypes.KPrototypes(n_clusters=3, init=init, n_init=1,
+                                         gamma=1, random_state=0)
+        kproto.fit(data, categorical=[1])
+        np.testing.assert_allclose(
+            kproto.cluster_centroids_, [[8.5, 1], [3.25, 2], [7, 1]]
+        )
+
     def test_pandas_numpy_equality(self):
         kproto = kprototypes.KPrototypes(n_clusters=4, init='Cao', random_state=42)
         result_np = kproto.fit_predict(STOCKS, categorical=[1, 2])
