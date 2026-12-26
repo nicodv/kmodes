@@ -6,31 +6,49 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
-
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.6", "3.7", "3.8", "3.9", "3.10", "3.11"]
+        # Official Python images keep 3.6 and 3.7 available on a supported runner.
+        python:
+          - 3.6.15-slim-buster
+          - 3.7.17-slim-bullseye
+          - 3.8.20-slim-bookworm
+          - 3.9.25-slim-bookworm
+          - 3.10-slim-bookworm
+          - 3.11-slim-bookworm
 
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -e .[dev]
-        python -m pip install coveralls
-    - name: Test with pytest
-      run: |
-        pytest --cov
-    - name: Coverage
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        coveralls --service=github
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test with pytest
+        run: |
+          docker run --rm --volume "$PWD:$PWD" --workdir "$PWD" \
+            "python:${{ matrix.python }}" sh -ec '
+              python -m pip install --upgrade pip
+              python -m pip install --only-binary=numpy,scipy,scikit-learn,pandas ".[dev]"
+              python -m pytest --cov=kmodes --cov-report=term --cov-report=xml
+            '
+      - name: Upload coverage
+        uses: coverallsapp/github-action@v2
+        with:
+          file: coverage.xml
+          format: cobertura
+          flag-name: python-${{ matrix.python }}
+          parallel: true
+
+  finish-coverage:
+    needs: build
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: coverallsapp/github-action@v2
+        with:
+          parallel-finished: true
