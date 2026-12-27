@@ -7,6 +7,7 @@ import unittest
 
 import numpy as np
 import pandas as pd
+from sklearn.pipeline import Pipeline
 
 from kmodes import kprototypes
 from kmodes.tests.test_kmodes import assert_cluster_splits_equal
@@ -36,6 +37,30 @@ STOCKS2 = np.array([
 
 # pylint: disable=no-self-use,pointless-statement
 class TestKProtoTypes(unittest.TestCase):
+
+    def test_pipeline_predict_reuses_fitted_categorical_columns(self):
+        data = np.array([
+            [0.0, 'red'], [1.0, 'red'], [9.0, 'blue'], [10.0, 'blue']
+        ], dtype=object)
+        estimator = kprototypes.KPrototypes(n_clusters=2, n_init=1,
+                                           random_state=0)
+        pipeline = Pipeline([('cluster', estimator)])
+        categorical = [1]
+        pipeline.fit(data, cluster__categorical=categorical)
+        categorical.clear()
+
+        expected = estimator.predict(data, categorical=[1])
+        np.testing.assert_array_equal(pipeline.predict(data), expected)
+        np.testing.assert_array_equal(
+            pickle.loads(pickle.dumps(pipeline)).predict(data), expected
+        )
+
+        # A model saved before fit stored the indices still accepts them explicitly.
+        del estimator.categorical_
+        np.testing.assert_array_equal(estimator.predict(data, categorical=[1]),
+                                      expected)
+        with self.assertRaisesRegex(ValueError, 'Pass categorical explicitly'):
+            estimator.predict(data)
 
     def test_pickle(self):
         obj = kprototypes.KPrototypes()
