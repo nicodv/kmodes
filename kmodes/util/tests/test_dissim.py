@@ -19,7 +19,7 @@ class TestDissimilarityMeasures(unittest.TestCase):
         b = np.array([[0, 1, 2, 0, 1, 0]])
         self.assertEqual(1, matching_dissim(a, b))
 
-        a = np.array([[np.NaN, 1, 2, 0, 1, 2]])
+        a = np.array([[np.nan, 1, 2, 0, 1, 2]])
         b = np.array([[0, 1, 2, 0, 1, 0]])
         self.assertEqual(2, matching_dissim(a, b))
 
@@ -33,11 +33,11 @@ class TestDissimilarityMeasures(unittest.TestCase):
         self.assertEqual(0.25, jaccard_dissim_binary(a, b))
 
         a = np.array([[0, 1, 1, 0, 1, 1]])
-        b = np.array([[0, np.NaN, 1, 0, 1, 0]])
+        b = np.array([[0, np.nan, 1, 0, 1, 0]])
         with self.assertRaises(ValueError):
             jaccard_dissim_binary(a, b)
 
-        # test where values are non binary but also not having np.NaN
+        # test where values are non binary but also not having np.nan
         a = np.array([[0, 1, 2, 0, 1, 2]])
         b = np.array([[0, 1, 2, 0, 1, 0]])
         with self.assertRaises(ValueError):
@@ -58,7 +58,7 @@ class TestDissimilarityMeasures(unittest.TestCase):
         b = np.array([[0, 1, 2, 0, 3, 0]])
         self.assertEqual(0.25, jaccard_dissim_label(a, b))
 
-        a = np.array([[np.NaN, 1, 2, 0, 1, 2]])
+        a = np.array([[np.nan, 1, 2, 0, 1, 2]])
         b = np.array([[0, 1, 2, 0, 1, 0]])
         with self.assertRaises(ValueError):
             jaccard_dissim_label(a, b)
@@ -78,7 +78,7 @@ class TestDissimilarityMeasures(unittest.TestCase):
         b = np.array([[3., 1., 3., 0., 1., 0.]])
         self.assertEqual(14., euclidean_dissim(a, b))
 
-        a = np.array([[np.NaN, 1., 2., 0., 1., 2.]])
+        a = np.array([[np.nan, 1., 2., 0., 1., 2.]])
         b = np.array([[3., 1., 3., 0., 1., 0.]])
         with self.assertRaises(ValueError):
             euclidean_dissim(a, b)
@@ -105,7 +105,7 @@ class TestDissimilarityMeasures(unittest.TestCase):
                            ng_dissim(centroids, X[1], X=X, membship=membship))
 
         # Unit test for NaN
-        X = np.array([[np.NaN, 1, 2, 0, 1, 2], [0, 1, 2, 0, 1, 1]])
+        X = np.array([[np.nan, 1, 2, 0, 1, 2], [0, 1, 2, 0, 1, 1]])
         centroids = X
         membship = np.array([[1, 0], [0, 1]])
 
