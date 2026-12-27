@@ -194,19 +194,21 @@ class KModes(BaseEstimator, ClusterMixin):
                              "because the model is not yet fitted.")
 
 
-def labels_cost(X, centroids, dissim, membship=None, sample_weight=None):
+def labels_cost(X, centroids, dissim, membship=None, sample_weight=None, *, context=None):
     """Calculate labels and cost function given a matrix of points and
     a list of centroids for the k-modes algorithm.
     """
 
     X = check_array(X)
 
+    if context is None:
+        context = X
     n_points = X.shape[0]
     cost = 0.
     labels = np.empty(n_points, dtype=np.uint16)
     for ipoint, curpoint in enumerate(X):
         weight = sample_weight[ipoint] if sample_weight is not None else 1
-        diss = dissim(centroids, curpoint, X=X, membship=membship)
+        diss = dissim(centroids, curpoint, X=context, membship=membship)
         clust = np.argmin(diss)
         labels[ipoint] = clust
         cost += diss[clust] * weight
@@ -223,9 +225,22 @@ def k_modes(X, n_clusters, max_iter, dissim, init, n_init, verbose, random_state
 
     X = check_array(X, dtype=None)
 
-    # Convert the categorical values in X to integers for speed.
-    # Based on the unique values in X, we can make a mapping to achieve this.
-    X, enc_map = encode_features(X)
+    active = None
+    if sample_weight is not None and any(weight == 0 for weight in sample_weight):
+        active = np.asarray(sample_weight) != 0
+        sample_weight = np.asarray(sample_weight)[active]
+
+    # Matching and Ng depend only on equality. Other dissimilarities can
+    # depend on the numeric codes themselves, so preserve their vocabulary.
+    if active is not None and (dissim is matching_dissim or dissim is ng_dissim):
+        all_rows = X
+        X, enc_map = encode_features(X[active])
+        all_rows, _ = encode_features(all_rows, enc_map)
+    else:
+        X, enc_map = encode_features(X)
+        if active is not None:
+            all_rows = X
+            X = X[active]
 
     n_points, n_attrs = X.shape
     assert n_clusters <= n_points, f"Cannot have more clusters ({n_clusters}) " \
@@ -260,7 +275,19 @@ def k_modes(X, n_clusters, max_iter, dissim, init, n_init, verbose, random_state
     if n_init > 1 and verbose:
         print(f"Best run was number {best + 1}")
 
-    return all_centroids[best], enc_map, all_labels[best], \
+    labels = all_labels[best]
+    if active is not None:
+        # The no-iteration shortcut can leave the selected labels unset.
+        if labels is None:
+            labels = labels_cost(X, all_centroids[best], dissim)[0]
+        full_labels = np.empty(len(active), dtype=labels.dtype)
+        full_labels[active] = labels
+        full_labels[~active] = labels_cost(
+            all_rows[~active], all_centroids[best], dissim, context=all_rows
+        )[0]
+        labels = full_labels
+
+    return all_centroids[best], enc_map, labels, \
         all_costs[best], all_n_iters[best], all_epoch_costs[best]
 
 

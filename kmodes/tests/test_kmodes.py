@@ -541,6 +541,47 @@ class TestKModes(unittest.TestCase):
         ):
             kmodes.fit_predict(SOYBEAN, sample_weight=sample_weight_non_numerical)
 
+    def test_zero_weight_rows_do_not_change_fit(self):
+        X = np.array([[0, 0], [0, 1], [1, 2]])
+        model = KModes(n_clusters=2, init='Cao', random_state=0)
+        model.fit(X, sample_weight=[1, 1, 0])
+        self.assertEqual(model.cost_, 0)
+        self.assertEqual(len(model.labels_), len(X))
+        np.testing.assert_array_equal(model.labels_, model.predict(X))
+        self.assertNotEqual(model.labels_[0], model.labels_[1])
+
+    def test_zero_weight_rows_use_full_prediction_context(self):
+        def dissim(a, b, X=None, **kwargs):
+            scale = 1 + np.mean(X == b, axis=0) if X is not None else 1
+            return ((a != b) * scale).sum(axis=1)
+
+        X = np.random.RandomState(1).randint(0, 3, (10, 3))
+        model = KModes(n_clusters=2, init='Cao', cat_dissim=dissim, random_state=0)
+        model.fit(X, sample_weight=[1] * 6 + [0] * 4)
+        np.testing.assert_array_equal(model.labels_[6:], model.predict(X)[6:])
+
+    def test_zero_weight_rows_preserve_binary_encoding(self):
+        X = np.array([[1, 1], [1, 0], [0, 1]])
+        model = KModes(n_clusters=2, init='Cao', cat_dissim=jaccard_dissim_binary)
+        model.fit(X, sample_weight=[1, 1, 0])
+        np.testing.assert_array_equal(model.labels_, model.predict(X))
+        self.assertEqual(model.cost_, 0)
+
+    def test_zero_weight_rows_do_not_change_initialization(self):
+        X = np.array([[0, 0], [0, 1], [1, 1], [2, 2], [2, 1]])
+        weights = np.array([1., 2., 0., 1., 0.])
+        active = weights > 0
+        for init in ('Cao', 'Huang', 'random'):
+            with self.subTest(init=init):
+                params = dict(n_clusters=2, init=init, n_init=3, random_state=42)
+                reference = KModes(**params).fit(X[active], sample_weight=weights[active])
+                model = KModes(**params).fit(X, sample_weight=weights)
+                np.testing.assert_array_equal(model.cluster_centroids_,
+                                              reference.cluster_centroids_)
+                np.testing.assert_array_equal(model.labels_[active], reference.labels_)
+                np.testing.assert_array_equal(model.labels_[~active], model.predict(X[~active]))
+                self.assertEqual(model.epoch_costs_, reference.epoch_costs_)
+
     def test_kmodes_sample_weights_all_but_one_zero(self):
         """Test whether centroid collapses to single datapoint with non-zero weight."""
         kmodes = KModes(n_clusters=1, init='Cao', random_state=42)
