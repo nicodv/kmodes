@@ -111,14 +111,7 @@ class KModes(BaseEstimator, ClusterMixin):
         self.verbose = verbose
         self.random_state = random_state
         self.n_jobs = n_jobs
-        if self.__class__ == KModes:
-            self.n_init = n_init
-            if ((isinstance(self.init, str) and self.init == 'Cao') or
-                    hasattr(self.init, '__array__')) and self.n_init > 1:
-                if self.verbose:
-                    print("Initialization method and algorithm are deterministic. "
-                        "Setting n_init to 1.")
-                self.n_init = 1
+        self.n_init = n_init
 
     def fit(self, X, y=None, sample_weight=None, **kwargs):
         """Compute k-modes clustering.
@@ -137,6 +130,14 @@ class KModes(BaseEstimator, ClusterMixin):
         _validate_sample_weight(sample_weight, n_samples=X.shape[0],
                                 n_clusters=self.n_clusters)
 
+        n_init = self.n_init
+        if ((isinstance(self.init, str) and self.init == 'Cao') or
+                hasattr(self.init, '__array__')) and n_init > 1:
+            if self.verbose:
+                print("Initialization method and algorithm are deterministic. "
+                      "Setting n_init to 1.")
+            n_init = 1
+
         self._enc_cluster_centroids, self._enc_map, self.labels_, self.cost_, \
         self.n_iter_, self.epoch_costs_ = k_modes(
             X,
@@ -144,7 +145,7 @@ class KModes(BaseEstimator, ClusterMixin):
             self.max_iter,
             self.cat_dissim,
             self.init,
-            self.n_init,
+            n_init,
             self.verbose,
             random_state,
             self.n_jobs,

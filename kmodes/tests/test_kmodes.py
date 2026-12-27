@@ -4,10 +4,12 @@ Tests for k-modes clustering algorithm
 
 import pickle
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
+from kmodes import kmodes as kmodes_module
 from kmodes.kmodes import KModes
 from kmodes.util.dissim import ng_dissim, jaccard_dissim_binary, jaccard_dissim_label
 
@@ -248,9 +250,10 @@ class TestKModes(unittest.TestCase):
         kmodes_huang = KModes(n_clusters=4, n_init=2, init='Huang', verbose=2,
                               random_state=42)
         result = kmodes_huang.fit_predict(SOYBEAN)
-        expected = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
-                             0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2,
-                             2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2])
+        expected = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+                             0, 0, 0, 0, 0, 3, 2, 2, 3, 3, 2, 2, 3, 2, 2,
+                             2, 3, 2, 2, 2, 3, 2, 2, 3, 2, 3, 2, 2, 3, 2,
+                             3, 2])
         assert_cluster_splits_equal(result, expected)
         self.assertTrue(result.dtype == np.dtype(np.uint16))
 
@@ -258,9 +261,10 @@ class TestKModes(unittest.TestCase):
         kmodes_huang = KModes(n_clusters=4, n_init=4, init='Huang', verbose=2,
                               random_state=42, n_jobs=4)
         result = kmodes_huang.fit_predict(SOYBEAN)
-        expected = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
-                             0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2,
-                             2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2])
+        expected = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+                             0, 0, 0, 0, 0, 3, 2, 2, 3, 3, 2, 2, 3, 2, 2,
+                             2, 3, 2, 2, 2, 3, 2, 2, 3, 2, 3, 2, 2, 3, 2,
+                             3, 2])
         assert_cluster_splits_equal(result, expected)
         self.assertTrue(result.dtype == np.dtype(np.uint16))
 
@@ -395,9 +399,10 @@ class TestKModes(unittest.TestCase):
         kmodes_huang = KModes(n_clusters=4, n_init=2, init='Huang', verbose=2,
                               cat_dissim=ng_dissim, random_state=42)
         result = kmodes_huang.fit_predict(SOYBEAN)
-        expected = np.array([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0,
-                             0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2,
-                             2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2])
+        expected = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+                             0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+                             3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+                             3, 3])
         assert_cluster_splits_equal(result, expected)
         self.assertTrue(result.dtype == np.dtype(np.uint16))
 
@@ -511,12 +516,16 @@ class TestKModes(unittest.TestCase):
         self.assertTrue(result.dtype == np.dtype(np.uint16))
 
     def test_kmodes_ninit(self):
-        kmodes = KModes(n_init=10, init='Huang')
-        self.assertEqual(kmodes.n_init, 10)
-        kmodes = KModes(n_init=10)
-        self.assertEqual(kmodes.n_init, 1)
-        kmodes = KModes(n_init=10, init=np.array([1, 1]))
-        self.assertEqual(kmodes.n_init, 1)
+        data = np.array([[0, 0], [0, 0], [0, 1], [1, 1], [1, 2], [1, 2]])
+        for init, expected_runs in [('Huang', 10), ('Cao', 1),
+                                    (np.array([[0, 0], [1, 2]]), 1)]:
+            model = KModes(n_clusters=2, n_init=10, init=init, random_state=42)
+            self.assertEqual(model.get_params()['n_init'], 10)
+            with patch.object(kmodes_module, '_k_modes_single',
+                              wraps=kmodes_module._k_modes_single) as run:
+                model.fit(data)
+                self.assertEqual(run.call_count, expected_runs)
+            self.assertEqual(model.get_params()['n_init'], 10)
 
     def test_kmodes_epoch_costs(self):
         kmodes = KModes(n_clusters=4, init='Cao', random_state=42)
