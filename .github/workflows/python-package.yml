@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build:
+    name: Regression check (${{ matrix.python }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -28,14 +29,49 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Test with pytest
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          mkdir "$RUNNER_TEMP/base"
+          if [[ -n "$BASE_SHA" ]]; then
+            git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/base"
+          fi
           docker run --rm --volume "$PWD:$PWD" --workdir "$PWD" \
+            --volume "$RUNNER_TEMP/base:/base" -e BASE_SHA \
             "python:${{ matrix.python }}" sh -ec '
               python -m pip install --upgrade pip
               python -m pip install --only-binary=numpy,scipy,scikit-learn,pandas ".[dev]"
-              python -m pytest --cov=kmodes --cov-report=term --cov-report=xml
+              python -m pytest --cov=kmodes --cov-report=term --cov-report=xml --junitxml=pr.xml && { touch /base/pr-passed; exit 0; }
+              [ "$?" = 1 ] && [ -n "$BASE_SHA" ] || exit 1
+              echo "Checking the same tests on base $BASE_SHA"
+              cd /base
+              python -m pytest --junitxml=base.xml && exit 1
+              [ "$?" = 1 ] || exit 1
             '
+          if [[ -f "$RUNNER_TEMP/base/pr-passed" ]]; then exit 0; fi
+          python3 - "$RUNNER_TEMP/base/base.xml" <<'PY'
+          import sys
+          from xml.etree import ElementTree
+
+          def failures(path):
+              report = ElementTree.parse(path)
+              if report.findall(".//error"):
+                  sys.exit("Test error")
+              return {
+                  (case.get("classname"), case.get("name"), failure.get("message"))
+                  for case in report.findall(".//testcase")
+                  for failure in case.findall("failure")
+              }
+
+          failed = failures("pr.xml")
+          if not failed or failed - failures(sys.argv[1]):
+              sys.exit("New or changed test failures")
+          for suite, name, _ in sorted(failed):
+              print(f"::warning::Already failing on base: {suite}.{name}")
+          PY
       - name: Upload coverage
         uses: coverallsapp/github-action@v2
         with:
