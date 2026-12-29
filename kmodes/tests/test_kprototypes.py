@@ -429,6 +429,30 @@ class TestKProtoTypes(unittest.TestCase):
         result_pd = kproto.fit_predict(pd.DataFrame(STOCKS), categorical=[1, 2])
         np.testing.assert_array_equal(result_np, result_pd)
 
+    def test_negative_categorical_indices(self):
+        data = np.array([
+            ['a', 0, 'red'], ['a', 1, 'red'],
+            ['b', 9, 'blue'], ['b', 10, 'blue'],
+        ], dtype=object)
+        params = dict(n_clusters=2, n_init=1, random_state=0)
+        reference = kprototypes.KPrototypes(**params).fit(data, categorical=[2, 0])
+        model = kprototypes.KPrototypes(**params)
+        labels = model.fit_predict(data, categorical=(-1, 0))
+
+        np.testing.assert_array_equal(labels, reference.predict(data, categorical=[2, 0]))
+        np.testing.assert_array_equal(model.cluster_centroids_, reference.cluster_centroids_)
+        self.assertEqual(model.gamma, reference.gamma)
+        self.assertEqual(model.cost_, reference.cost_)
+        np.testing.assert_array_equal(reference.predict(data, categorical=[-1, 0]), labels)
+
+    def test_negative_integer_valued_categorical_column(self):
+        data = np.array([[0, 0], [1, 0], [9, 100], [10, 100]])
+        model = kprototypes.KPrototypes(n_clusters=2, n_init=1, random_state=0)
+        model.fit(data, categorical=[-1])
+        self.assertEqual(model.gamma, 0.5 * data[:, 0].std())
+        self.assertEqual(model.cost_, 1.0)
+        self.assertEqual(model.cluster_centroids_.shape, (2, 2))
+
     def test_gamma_estimation(self):
         data = np.hstack([
             np.array([
