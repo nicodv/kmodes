@@ -83,6 +83,17 @@ class TestDissimilarityMeasures(unittest.TestCase):
         with self.assertRaises(ValueError):
             euclidean_dissim(a, b)
 
+    def test_ng_dissim_membership_shape(self):
+        X = np.array([[0, 0], [0, 1], [1, 1]])
+        centroids = X[[0, 2]]
+        membership = [[1, 1, 0], [0, 0, 1]]
+        assert_array_equal([0.5, 2.0], ng_dissim(centroids, X[0], X=X, membship=membership))
+
+        for invalid in (membership + [[0, 0, 0]], [[1, 1], [0, 0]], [[1, 1, 0], [0, 0]]):
+            with self.subTest(membship=invalid):
+                with self.assertRaises(ValueError):
+                    ng_dissim(centroids, X[0], X=X, membship=invalid)
+
     def test_ng_dissim(self):
         X = np.array([[0, 1, 2, 0, 1, 2], [0, 1, 2, 0, 1, 1]])
         centroids = X

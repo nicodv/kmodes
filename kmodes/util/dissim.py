@@ -54,7 +54,7 @@ def ng_dissim(a, b, X=None, membship=None):
     This function can potentially speed up training convergence.
 
     Note that membship must be a rectangular array such that the
-    len(membship) = len(a) and len(membship[i]) = X.shape[1]
+    len(membship) = len(a) and len(membship[i]) = X.shape[0]
 
     In case of missing membship, this function reverts back to
     matching dissimilarity (e.g., when predicting).
@@ -73,7 +73,8 @@ def ng_dissim(a, b, X=None, membship=None):
         cj = float(np.sum(memj))
         return (1.0 - (calc_cjr(b, X, memj, idr) / cj)) if cj != 0.0 else 0.0
 
-    if len(membship) != a.shape[0] and len(membship[0]) != X.shape[1]:
+    membship = np.asarray(membship)
+    if membship.shape != (a.shape[0], X.shape[0]):
         raise ValueError("'membship' must be a rectangular array where "
                          "the number of rows in 'membship' equals the "
                          "number of rows in 'a' and the number of "
