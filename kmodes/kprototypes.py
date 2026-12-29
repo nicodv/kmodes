@@ -534,7 +534,6 @@ def _split_num_cat(X, categorical):
     :param X: Feature matrix
     :param categorical: Indices of categorical columns
     """
-    Xnum = np.asanyarray(X[:, [ii for ii in range(X.shape[1])
-                               if ii not in categorical]]).astype(np.float64)
+    Xnum = np.delete(X, categorical, axis=1).astype(np.float64)
     Xcat = np.asanyarray(X[:, categorical])
     return Xnum, Xcat
