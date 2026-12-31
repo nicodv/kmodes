@@ -35,7 +35,7 @@ def init_huang(X, n_clusters, dissim, random_state):
 def init_cao(X, n_clusters, dissim):
     """Initialize centroids according to method by Cao et al. [2009].
 
-    Note: O(N * attr * n_clusters**2), so watch out with large n_clusters
+    Note: O(N * attr * n_clusters), so watch out with large n_clusters
     """
     n_points, n_attrs = X.shape
     centroids = np.empty((n_clusters, n_attrs), dtype='object')
@@ -51,12 +51,12 @@ def init_cao(X, n_clusters, dissim):
     # Choose initial centroids based on distance and density.
     centroids[0] = X[np.argmax(dens)]
     if n_clusters > 1:
-        # For the remaining centroids, choose maximum dens * dissim to the
-        # (already assigned) centroid with the lowest dens * dissim.
+        # Only the newest centroid can lower each point's minimum
+        # density-weighted dissimilarity to the selected centroids.
+        nearest = np.full(n_points, np.inf)
         for ik in range(1, n_clusters):
-            dd = np.empty((ik, n_points))
-            for ikk in range(ik):
-                dd[ikk] = dissim(X, centroids[ikk]) * dens
-            centroids[ik] = X[np.argmax(np.min(dd, axis=0))]
+            weighted = np.asarray(dissim(X, centroids[ik - 1]) * dens, dtype=float)
+            np.minimum(nearest, weighted, out=nearest)
+            centroids[ik] = X[np.argmax(nearest)]
 
     return centroids
