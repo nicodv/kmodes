@@ -74,6 +74,17 @@ class TestUtils(unittest.TestCase):
             matches = np.where(np.all(mask, axis=1))
             self.assertEqual(len(matches), 1)
 
+    def test_unique_rows_at_limit(self):
+        rows = STOCKS_CAT[:4]
+        assert_array_equal(get_unique_rows(rows, max_rows=2), get_unique_rows(rows))
+
+    def test_unique_rows_stops_above_limit(self):
+        def rows():
+            yield from STOCKS_CAT[:5]  # Three distinct rows, including duplicates.
+            self.fail("Consumed rows after exceeding the cluster count")
+
+        self.assertIsNone(get_unique_rows(rows(), max_rows=2))
+
     def test_decode_centroids(self):
         enc = np.array([[3, 2],
                         [2, 2],

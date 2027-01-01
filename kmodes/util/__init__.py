@@ -61,6 +61,11 @@ def decode_centroids(encoded, mapping):
     return np.atleast_2d(np.array(decoded)).T
 
 
-def get_unique_rows(a):
-    """Gets the unique rows in a numpy array."""
-    return np.vstack(list({tuple(row) for row in a}))
+def get_unique_rows(a, max_rows=None):
+    """Return the unique rows, or None as soon as their count exceeds max_rows."""
+    rows = set()
+    for row in a:
+        rows.add(tuple(row))
+        if max_rows is not None and len(rows) > max_rows:
+            return None
+    return np.vstack(list(rows))
