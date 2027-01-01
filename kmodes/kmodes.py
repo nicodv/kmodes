@@ -231,14 +231,12 @@ def k_modes(X, n_clusters, max_iter, dissim, init, n_init, verbose, random_state
     assert n_clusters <= n_points, f"Cannot have more clusters ({n_clusters}) " \
                                    f"than data points ({n_points})."
 
-    # Are there more n_clusters than unique rows? Then set the unique
-    # rows as initial values and skip iteration.
-    unique = get_unique_rows(X)
-    n_unique = unique.shape[0]
-    if n_unique <= n_clusters:
+    # Only collect unique rows if they can serve as the initial centroids.
+    unique = get_unique_rows(X, max_rows=n_clusters)
+    if unique is not None:
         max_iter = 0
         n_init = 1
-        n_clusters = n_unique
+        n_clusters = unique.shape[0]
         init = unique
 
     results = []

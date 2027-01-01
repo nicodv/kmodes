@@ -284,14 +284,12 @@ def k_prototypes(X, categorical, n_clusters, max_iter, num_dissim, cat_dissim,
     # Based on the unique values in Xcat, we can make a mapping to achieve this.
     Xcat, enc_map = encode_features(Xcat)
 
-    # Are there more n_clusters than unique rows? Then set the unique
-    # rows as initial values and skip iteration.
-    unique = get_unique_rows(X)
-    n_unique = unique.shape[0]
-    if n_unique <= n_clusters:
+    # Only collect unique rows if they can serve as the initial centroids.
+    unique = get_unique_rows(X, max_rows=n_clusters)
+    if unique is not None:
         max_iter = 0
         n_init = 1
-        n_clusters = n_unique
+        n_clusters = unique.shape[0]
         init = list(_split_num_cat(unique, categorical))
         init[1], _ = encode_features(init[1], enc_map)
 
